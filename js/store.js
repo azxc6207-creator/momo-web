@@ -135,11 +135,13 @@ export function backupText() {
 }
 
 /** 驗證並還原備份檔文字；失敗丟出例外且不改動資料。 */
-export function restoreBackupText(text) {
+export async function restoreBackupText(text) {
   const data = JSON.parse(text);
   if (!data || typeof data !== "object" || data.app !== BACKUP_APP) throw new Error("不是本程式的備份檔");
   const map = {};
   for (const k of ["game", "archive", "roster", "rules", "tai_table"]) if (data[k]) map[k] = data[k];
+  parseStateMap(map);   // 先驗證，壞檔不會留下多餘快照
+  await takeSnapshot("還原備份前");
   applyStateMap(map);
 }
 
@@ -178,6 +180,17 @@ export async function loadFromDb() {
 
 /** 繼續舊牌局時，把該局的規則帶回設定。 */
 export function adoptRulesFrom(s, g) { s.rules = { ...DEFAULT_RULES, ...g.rules }; }
+
+// ---------- 本機快照（拉取雲端／還原前自動留一份，最多保留 10 份）
+export async function takeSnapshot(reason) {
+  await db.add("snapshots", { at: Date.now(), reason, map: collectState() });
+  const all = await db.entries("snapshots");
+  for (const [k] of all.slice(0, Math.max(0, all.length - 10))) await db.del("snapshots", k);
+}
+
+export async function listSnapshots() {
+  return (await db.entries("snapshots")).reverse();   // 新的在前
+}
 
 export function resetTaiTable() {
   commit((s) => { s.tai_table = clone(DEFAULT_TAI_TABLE); });

@@ -66,3 +66,6 @@ export function signIn(clientId, { interactive = true } = {}) {
     client.requestAccessToken({ prompt: interactive ? "" : "none" });
   });
 }
+
+/** 只給自動測試使用：直接放入假權杖（仍只存在記憶體）。 */
+export function _setTokenForTest(value) { token = value ? { value, expiresAt: Date.now() + 3600_000 } : null; }

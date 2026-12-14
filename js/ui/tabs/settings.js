@@ -2,6 +2,8 @@ import { DEFAULT_RULES } from "../../core/rules.js";
 import { Game } from "../../core/game.js";
 import { backupText, commit, flash, getState, resetTaiTable, restoreBackupText, todayStr, TAI_COLUMNS } from "../../store.js";
 import { openDialog } from "../dialog.js";
+import { cloudBlock } from "./settings-cloud.js";
+import { aboutBlock, forgetSnapshots, snapshotBlock } from "./settings-extra.js";
 import { download, h, stepper } from "../dom.js";
 
 const PRESETS = [[100, 20], [300, 100], [50, 10]];
@@ -22,17 +24,17 @@ const readFile = (accept, cb) => {
 
 // 設定頁採「草稿＋儲存」：修改只改草稿，按該區塊的「儲存」才寫入並套用。
 let drafts = {};
-export function resetSettingsDrafts() { drafts = {}; }
+export function resetSettingsDrafts() { drafts = {}; forgetSnapshots(); }
 const rerender = () => commit(() => {}, { persist: false });
 
 function savedDialog(msg) {
-  openDialog("已儲存", (api) => h("div", {},
+  openDialog("已儲存", (api) => h("div", { class: "stack" },
     h("p", { text: msg }),
     h("button", { class: "primary", text: "好", onclick: api.close })));
 }
 
 function errorDialog(msg) {
-  openDialog("無法儲存", (api) => h("div", {},
+  openDialog("無法儲存", (api) => h("div", { class: "stack" },
     h("p", { class: "warn", text: msg }),
     h("button", { class: "primary", text: "好", onclick: api.close })));
 }
@@ -104,8 +106,8 @@ export function renderSettings() {
     }));
 
   const sure = { v: false };
-  const restoreBtn = h("button", { disabled: true, text: "選擇備份檔並還原", onclick: () => readFile(".json,application/json", (text) => {
-    try { restoreBackupText(text); drafts = {}; flash("ok", "已還原備份。"); commit(() => {}); }
+  const restoreBtn = h("button", { disabled: true, text: "選擇備份檔並還原", onclick: () => readFile(".json,application/json", async (text) => {
+    try { await restoreBackupText(text); drafts = {}; flash("ok", "已還原備份。"); commit(() => {}); }
     catch (e) { flash("err", `還原失敗：${e.message}`); commit(() => {}, { persist: false }); }
   }) });
   const backup = section("backup", "💾 備份與還原",
@@ -121,9 +123,9 @@ export function renderSettings() {
       catch (e) { flash("err", `載入失敗：${e.message}`); commit(() => {}, { persist: false }); }
     }) }));
 
-  const cloud = section("cloud", "☁️ 雲端存檔",
-    h("p", { class: "info", text: "Google 試算表同步將在下一階段加入。目前資料只存在這支手機的本機資料庫，請定期「下載全部備份」。" }),
-    h("a", { href: "proto.html", class: "link", text: "開啟診斷頁（測試 Google 登入）" }));
+  const cloud = section("cloud", "☁️ 雲端存檔（Google 試算表）", cloudBlock(s));
+  const snaps = section("snaps", "🕘 自動快照", snapshotBlock());
+  const about = section("about", "ℹ️ 版本與更新", aboutBlock());
 
-  return h("div", {}, roster, money, dealer, tai, backup, cloud);
+  return h("div", {}, roster, money, dealer, tai, backup, cloud, snaps, about);
 }

@@ -38,6 +38,14 @@ export const db = {
   get: (store, key) => run(store, "readonly", (s) => s.get(key)),
   set: (store, key, value) => run(store, "readwrite", (s) => s.put(value, key)),
   del: (store, key) => run(store, "readwrite", (s) => s.delete(key)),
+  add: (store, value) => run(store, "readwrite", (s) => s.add(value)),
+  /** 回傳 [[key, value], ...]（依 key 由小到大） */
+  entries: (store) => open().then((d) => new Promise((resolve, reject) => {
+    const out = [];
+    const req = d.transaction(store, "readonly").objectStore(store).openCursor();
+    req.onsuccess = () => { const c = req.result; if (c) { out.push([c.key, c.value]); c.continue(); } else resolve(out); };
+    req.onerror = () => reject(req.error);
+  })),
 };
 
 export async function requestPersistence() {
