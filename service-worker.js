@@ -3,10 +3,14 @@ importScripts("js/version.js");
 
 const CACHE = `momo-web-${self.APP_VERSION}`;
 const SHELL = [
-  "./", "index.html", "manifest.json",
-  "css/main.css",
-  "js/version.js", "js/app.js", "js/config.js", "js/database.js",
+  "./", "index.html", "proto.html", "manifest.json",
+  "css/app.css", "css/main.css", "assets/bg_phone.jpg",
+  "js/version.js", "js/app.js", "js/proto.js", "js/config.js", "js/database.js", "js/store.js", "js/charts.js",
   "js/authentication.js", "js/google-sheets.js", "js/diagnostics.js",
+  "js/core/rules.js", "js/core/game.js", "js/core/tai-table.js",
+  "js/ui/dom.js", "js/ui/dialog.js",
+  "js/ui/dialogs/new-game.js", "js/ui/dialogs/win.js", "js/ui/dialogs/adjust.js", "js/ui/dialogs/settle.js", "js/ui/dialogs/seat.js",
+  "js/ui/tabs/game.js", "js/ui/tabs/history.js", "js/ui/tabs/stats.js", "js/ui/tabs/settings.js",
   "assets/icons/icon-192.png", "assets/icons/icon-512.png",
   "assets/icons/icon-maskable-512.png", "assets/icons/apple-touch-icon.png",
 ];
