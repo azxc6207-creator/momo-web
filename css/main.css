@@ -1,0 +1,37 @@
+:root {
+  --bg: #0a4a27; --card: rgba(5, 38, 20, 0.85); --text: #f4eddc; --gold: #f0cf6e;
+  --cream: #f6efdc; --ink: #1c4a2c; --warn: #ff9d8a; --ok: #8fd694;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+           max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+main { max-width: 460px; margin: 0 auto; }
+h1 { font-size: 1.4rem; color: var(--gold); text-align: center; margin: 0.4rem 0 0.2rem; }
+.sub { text-align: center; opacity: 0.85; margin: 0 0 1rem; font-size: 0.85rem; }
+section { background: var(--card); border: 1px solid rgba(240, 207, 110, 0.35); border-radius: 14px;
+  padding: 0.8rem 0.9rem; margin-bottom: 0.8rem; }
+h2 { font-size: 1rem; color: var(--gold); margin: 0 0 0.5rem; }
+label { display: block; font-size: 0.85rem; margin: 0.4rem 0 0.2rem; }
+input[type=text] { width: 100%; min-height: 44px; padding: 0.5rem 0.7rem; font-size: 16px; /* 16px 避免 iOS 自動放大 */
+  border-radius: 10px; border: 1px solid #5d8a6b; background: #0e3b21; color: var(--text); }
+.row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+button { flex: 1 1 8rem; min-height: 44px; padding: 0.5rem 0.8rem; font-size: 1rem; font-weight: 700;
+  border-radius: 12px; border: 1px solid #c9b98f; background: var(--cream); color: var(--ink); cursor: pointer;
+  transition: transform 0.08s; }
+button:active { transform: scale(0.94); }
+button.primary { background: linear-gradient(#f0cf6e, #d9b24c); color: #1b3d12; border-color: #d9b24c; }
+button:disabled { opacity: 0.5; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+td { padding: 0.25rem 0; vertical-align: top; border-bottom: 1px solid rgba(244, 237, 220, 0.15); }
+td:first-child { opacity: 0.8; width: 45%; }
+#log { white-space: pre-wrap; word-break: break-word; font: 0.78rem/1.45 ui-monospace, Menlo, monospace;
+  max-height: 14rem; overflow-y: auto; margin: 0; }
+.ok { color: var(--ok); } .bad { color: var(--warn); }
+#update-bar { display: none; position: sticky; top: 0; z-index: 5; margin-bottom: 0.6rem; }
+#update-bar.show { display: flex; }
+.hint { font-size: 0.8rem; opacity: 0.85; margin: 0.4rem 0 0; }

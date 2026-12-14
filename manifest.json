@@ -1,0 +1,17 @@
+{
+  "name": "鼠家麻將欸波",
+  "short_name": "麻將欸波",
+  "description": "台灣 16 張麻將計分、連莊與金額工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a4a27",
+  "theme_color": "#0a4a27",
+  "lang": "zh-TW",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

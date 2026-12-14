@@ -1,0 +1,11 @@
+# 個人資料與機密一律不進 repository
+*.json.bak
+backup*.json
+*-backup*.json
+.env
+.env.*
+secrets*
+*.pem
+*.key
+node_modules/
+.DS_Store
