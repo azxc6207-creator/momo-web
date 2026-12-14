@@ -1,6 +1,7 @@
 import { DEFAULT_RULES } from "../../core/rules.js";
 import { Game } from "../../core/game.js";
 import { backupText, commit, flash, getState, resetTaiTable, restoreBackupText, todayStr, TAI_COLUMNS } from "../../store.js";
+import { openDialog } from "../dialog.js";
 import { download, h, stepper } from "../dom.js";
 
 const PRESETS = [[100, 20], [300, 100], [50, 10]];
@@ -19,22 +20,55 @@ const readFile = (accept, cb) => {
   inp.click();
 };
 
+// 設定頁採「草稿＋儲存」：修改只改草稿，按該區塊的「儲存」才寫入並套用。
+let drafts = {};
+export function resetSettingsDrafts() { drafts = {}; }
+const rerender = () => commit(() => {}, { persist: false });
+
+function savedDialog(msg) {
+  openDialog("已儲存", (api) => h("div", {},
+    h("p", { text: msg }),
+    h("button", { class: "primary", text: "好", onclick: api.close })));
+}
+
+function errorDialog(msg) {
+  openDialog("無法儲存", (api) => h("div", {},
+    h("p", { class: "warn", text: msg }),
+    h("button", { class: "primary", text: "好", onclick: api.close })));
+}
+
+const saveBtn = (fn) => h("button", { class: "primary", text: "💾 儲存", onclick: fn });
+
 export function renderSettings() {
   const s = getState();
-  const r = s.rules;
-  const setRule = (k, v) => commit((st) => { st.rules = { ...st.rules, [k]: v }; });
-  const lock = s.game ? h("p", { class: "hint", text: "進行中的牌局沿用開局時的規則；修改只影響之後新開的牌局。" }) : null;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  drafts.roster ??= s.roster_text;
+  drafts.rules ??= { ...s.rules };
+  drafts.tai ??= clone(s.tai_table);
+  const r = drafts.rules;
+  const setRule = (k, v) => { r[k] = v; rerender(); };
 
   const roster = section("roster", "👥 玩家名單",
     h("p", { class: "hint", text: "一行一位（也可用逗號分隔）。開局時可從名單選人。" }),
-    h("textarea", { rows: 5, value: s.roster_text, onchange: (e) => commit((st) => { st.roster_text = e.target.value; }) }));
+    h("textarea", { rows: 5, value: drafts.roster, oninput: (e) => { drafts.roster = e.target.value; } }),
+    saveBtn(() => {
+      commit((st) => { st.roster_text = drafts.roster; });
+      savedDialog("玩家名單已儲存。");
+    }));
+
+  const applyNote = s.game ? "儲存後會立刻套用到進行中的牌局（之後新記的每一把以新金額計算，已記錄的不變）。" : "儲存後，新開的牌局會使用這組金額。";
+  const rulesSave = () => saveBtn(() => {
+    commit((st) => { st.rules = { ...drafts.rules }; if (st.game) st.game.rules = { ...drafts.rules }; });
+    savedDialog(s.game ? "已儲存，並套用到進行中的牌局。" : "已儲存。");
+  });
 
   const money = section("money", "💰 底與台",
     h("div", { class: "chips" }, PRESETS.map(([b, t]) => h("button", { type: "button",
       class: "chip" + (r.base === b && r.tai_value === t ? " on" : ""), text: `${b}/${t}`,
-      onclick: () => commit((st) => { st.rules = { ...st.rules, base: b, tai_value: t }; }) }))),
+      onclick: () => { r.base = b; r.tai_value = t; rerender(); } }))),
     h("div", { class: "label", text: "底（元）" }), stepper(r.base, { min: 0, step: 10 }, (v) => setRule("base", v)),
-    h("div", { class: "label", text: "每一台（元）" }), stepper(r.tai_value, { min: 0, step: 5 }, (v) => setRule("tai_value", v)), lock);
+    h("div", { class: "label", text: "每一台（元）" }), stepper(r.tai_value, { min: 0, step: 5 }, (v) => setRule("tai_value", v)),
+    h("p", { class: "hint", text: applyNote }), rulesSave());
 
   const dealer = section("dealer", "🀄 莊家與連莊",
     h("div", { class: "label", text: "莊家台數" }), stepper(r.dealer_tai, { min: 0, max: 20 }, (v) => setRule("dealer_tai", v)),
@@ -44,23 +78,34 @@ export function renderSettings() {
       onchange: (e) => setRule("draw_keep_dealer", e.target.checked) }), " 流局由原莊家續莊"),
     h("label", { class: "check" }, h("input", { type: "checkbox", checked: r.draw_count_streak,
       onchange: (e) => setRule("draw_count_streak", e.target.checked) }), " 流局累計連莊數"),
-    h("button", { text: "規則恢復預設", onclick: () => commit((st) => { st.rules = { ...DEFAULT_RULES }; }) }), lock);
+    h("button", { text: "規則恢復預設值（需再按儲存）", onclick: () => { drafts.rules = { ...DEFAULT_RULES }; rerender(); } }),
+    h("p", { class: "hint", text: applyNote }), rulesSave());
 
   const tai = section("tai", "📋 台數表",
     h("p", { class: "hint", text: "可直接修改名稱、台數與說明；名稱不可重複、不可空白。" }),
-    s.tai_table.map((row, i) => h("div", { class: "tai-row" },
-      h("input", { type: "text", value: row["名稱"], "aria-label": "名稱", onchange: (e) => commit((st) => { st.tai_table[i]["名稱"] = e.target.value.trim(); }) }),
+    drafts.tai.map((row, i) => h("div", { class: "tai-row" },
+      h("input", { type: "text", value: row["名稱"], "aria-label": "名稱", oninput: (e) => { row["名稱"] = e.target.value; } }),
       h("input", { type: "number", inputmode: "numeric", value: String(row["台數"]), "aria-label": "台數",
-        onchange: (e) => commit((st) => { st.tai_table[i]["台數"] = Math.trunc(Number(e.target.value) || 0); }) }),
-      h("input", { type: "text", value: row["說明"] ?? "", "aria-label": "說明", onchange: (e) => commit((st) => { st.tai_table[i]["說明"] = e.target.value; }) }),
-      h("button", { class: "mini", text: "✕", "aria-label": `刪除 ${row["名稱"]}`, onclick: () => commit((st) => { st.tai_table.splice(i, 1); }) }))),
+        oninput: (e) => { row["台數"] = Math.trunc(Number(e.target.value) || 0); } }),
+      h("input", { type: "text", value: row["說明"] ?? "", "aria-label": "說明", oninput: (e) => { row["說明"] = e.target.value; } }),
+      h("button", { class: "mini", text: "✕", "aria-label": `刪除 ${row["名稱"]}`, onclick: () => { drafts.tai.splice(i, 1); rerender(); } }))),
     h("div", { class: "row" },
-      h("button", { text: "＋ 新增一列", onclick: () => commit((st) => { st.tai_table.push(Object.fromEntries(TAI_COLUMNS.map((c) => [c, c === "台數" ? 1 : ""]))); }) }),
-      h("button", { text: "恢復預設台數表", onclick: () => { if (confirm("確定恢復預設台數表？目前的修改會消失。")) resetTaiTable(); } })));
+      h("button", { text: "＋ 新增一列", onclick: () => { drafts.tai.push(Object.fromEntries(TAI_COLUMNS.map((c) => [c, c === "台數" ? 1 : ""]))); rerender(); } }),
+      h("button", { text: "恢復預設台數表", onclick: () => {
+        if (confirm("確定恢復預設台數表？目前的修改會消失。")) { resetTaiTable(); drafts.tai = clone(getState().tai_table); rerender(); savedDialog("已恢復預設台數表並儲存。"); }
+      } })),
+    saveBtn(() => {
+      const names = drafts.tai.map((row) => String(row["名稱"]).trim());
+      if (names.some((n) => !n)) return errorDialog("有名稱是空白的，請填寫或刪除該列。");
+      if (new Set(names).size !== names.length) return errorDialog("台數表中有重複的名稱。");
+      commit((st) => { st.tai_table = drafts.tai.map((row, i) => ({ ...row, "名稱": names[i] })); });
+      drafts.tai = clone(getState().tai_table);
+      savedDialog("台數表已儲存。");
+    }));
 
   const sure = { v: false };
   const restoreBtn = h("button", { disabled: true, text: "選擇備份檔並還原", onclick: () => readFile(".json,application/json", (text) => {
-    try { restoreBackupText(text); flash("ok", "已還原備份。"); commit(() => {}); }
+    try { restoreBackupText(text); drafts = {}; flash("ok", "已還原備份。"); commit(() => {}); }
     catch (e) { flash("err", `還原失敗：${e.message}`); commit(() => {}, { persist: false }); }
   }) });
   const backup = section("backup", "💾 備份與還原",

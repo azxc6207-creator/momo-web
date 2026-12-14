@@ -4,7 +4,7 @@ import { h } from "./ui/dom.js";
 import { renderGame } from "./ui/tabs/game.js";
 import { renderHistory } from "./ui/tabs/history.js";
 import { renderStats } from "./ui/tabs/stats.js";
-import { renderSettings } from "./ui/tabs/settings.js";
+import { renderSettings, resetSettingsDrafts } from "./ui/tabs/settings.js";
 
 const TABS = [
   ["game", "🀄", "牌局", renderGame],
@@ -32,7 +32,7 @@ function render() {
   window.scrollTo(0, scroll);
   nav.replaceChildren(...TABS.map(([id, icon, label]) => h("button", {
     class: "nav-btn" + (id === s.ui.tab ? " on" : ""), "aria-current": id === s.ui.tab ? "page" : false,
-    onclick: () => { commit((st) => { st.ui.tab = id; }, { persist: false }); window.scrollTo(0, 0); } },
+    onclick: () => { resetSettingsDrafts(); commit((st) => { st.ui.tab = id; }, { persist: false }); window.scrollTo(0, 0); } },
     h("span", { class: "ic", text: icon }), h("span", { text: label }))));
   void active;
 }
