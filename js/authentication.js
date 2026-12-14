@@ -3,19 +3,29 @@
 import { CONFIG } from "./config.js";
 
 let token = null;        // { value, expiresAt }
-let client = null;
-let clientIdInUse = "";
 
-function loadGsi() {
-  return new Promise((resolve, reject) => {
-    if (window.google && window.google.accounts && window.google.accounts.oauth2) return resolve();
-    const s = document.createElement("script");
-    s.src = "https://accounts.google.com/gsi/client";
-    s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error("無法載入 Google 登入元件（可能沒有網路）"));
-    document.head.appendChild(s);
-  });
+let gsiPromise = null;
+
+/** 先把 Google 登入元件載入好（啟動時呼叫）。
+ *  重點：登入視窗必須在「按下按鈕的當下」同步開啟，否則 iOS 會當成廣告視窗擋掉
+ *  （popup_failed_to_open），所以不能等到按鈕被按下才去載入元件。 */
+export function preloadGsi() {
+  if (!gsiPromise) {
+    gsiPromise = new Promise((resolve, reject) => {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) return resolve();
+      const s = document.createElement("script");
+      s.src = "https://accounts.google.com/gsi/client";
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => { gsiPromise = null; reject(new Error("無法載入 Google 登入元件（可能沒有網路）")); };
+      document.head.appendChild(s);
+    });
+  }
+  return gsiPromise;
+}
+
+export function gsiReady() {
+  return !!(window.google && window.google.accounts && window.google.accounts.oauth2);
 }
 
 export function hasValidToken() {
@@ -31,16 +41,16 @@ export function signOut() {
   token = null;
 }
 
-/** 要求授權。interactive=false 時嘗試不跳視窗更新（失敗就丟錯，由畫面請使用者按登入）。 */
-export async function signIn(clientId, { interactive = true } = {}) {
-  if (!clientId) throw new Error("請先填入 OAuth Client ID");
-  await loadGsi();
-  if (!client || clientIdInUse !== clientId) {
-    clientIdInUse = clientId;
-    client = null;
+/** 要求授權。這個函式必須由按鈕的點擊事件「同步」呼叫，中間不可以有 await，
+ *  否則瀏覽器不認為是使用者操作，登入視窗會被擋。 */
+export function signIn(clientId, { interactive = true } = {}) {
+  if (!clientId) return Promise.reject(new Error("請先填入 OAuth Client ID"));
+  if (!gsiReady()) {
+    preloadGsi().catch(() => {});
+    return Promise.reject(new Error("Google 登入元件還沒載入完成，請等幾秒後再按一次"));
   }
   return new Promise((resolve, reject) => {
-    client = window.google.accounts.oauth2.initTokenClient({
+    const client = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: CONFIG.scopes,
       callback: (resp) => {
@@ -48,7 +58,10 @@ export async function signIn(clientId, { interactive = true } = {}) {
         token = { value: resp.access_token, expiresAt: Date.now() + Number(resp.expires_in) * 1000 };
         resolve({ expiresIn: Number(resp.expires_in) });
       },
-      error_callback: (err) => reject(new Error(`登入視窗：${err.type || "失敗"}`)),
+      error_callback: (err) => reject(new Error(
+        err.type === "popup_failed_to_open" ? "登入視窗被瀏覽器擋住（popup_failed_to_open）"
+        : err.type === "popup_closed" ? "登入視窗被關閉，沒有完成授權"
+        : `登入視窗：${err.type || "失敗"}`)),
     });
     client.requestAccessToken({ prompt: interactive ? "" : "none" });
   });

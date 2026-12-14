@@ -1,6 +1,6 @@
 import { CONFIG } from "./config.js";
 import { db, requestPersistence } from "./database.js";
-import { getToken, hasValidToken, signIn, signOut } from "./authentication.js";
+import { hasValidToken, preloadGsi, signIn, signOut } from "./authentication.js";
 import { appendRow, ensureSheet, listSheetTitles, parseSpreadsheetId, readRows } from "./google-sheets.js";
 import { downloadText, environmentReport, shareFile } from "./diagnostics.js";
 
@@ -52,11 +52,16 @@ function sheetIdOrThrow() {
 }
 
 // ---------- Google
-$("btn-login").onclick = () => guarded("登入", async () => {
-  await saveSettings();
-  const r = await signIn($("client-id").value.trim());
-  log(`登入成功，權杖約 ${Math.round(r.expiresIn / 60)} 分鐘後到期`, "ok");
-});
+$("btn-login").onclick = () => {
+  // 注意：這裡不可以先 await 任何東西，signIn 必須在點擊的當下同步開啟登入視窗
+  const clientId = $("client-id").value.trim();
+  const pending = signIn(clientId);
+  saveSettings().catch(() => {});
+  guarded("登入", async () => {
+    const r = await pending;
+    log(`登入成功，權杖約 ${Math.round(r.expiresIn / 60)} 分鐘後到期`, "ok");
+  });
+};
 $("btn-logout").onclick = () => { signOut(); log("已登出（權杖已丟棄）"); };
 
 $("btn-read").onclick = () => guarded("讀取", async () => {
@@ -129,6 +134,7 @@ window.addEventListener("offline", () => { renderEnv(); log("網路中斷"); });
 (async function init() {
   $("version").textContent = self.APP_VERSION;
   renderEnv();
+  preloadGsi().then(() => log("Google 登入元件已載入", "ok"), (e) => log(e.message, "bad"));
   await guarded("讀取本機設定", loadSettings);
   const persisted = await requestPersistence();
   log(`持久儲存要求：${persisted ? "已允許" : "未允許或不支援"}`);
