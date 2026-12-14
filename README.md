@@ -44,3 +44,10 @@
 
 ## 版本更新
 改程式後修改 `js/version.js` 的版本號；Service Worker 會建立新快取，並在畫面上顯示「有新版本，點此更新」。
+
+## 測試
+```bash
+npm test        # 需要 Node 22；沒有任何 npm 套件相依
+```
+`tests/core-parity.test.mjs` 會與舊版 Python 核心逐項比對。對照資料 `tests/fixtures/core-parity.json`
+由 `python3 tests/gen_fixtures.py <舊版 momo 資料夾>` 產生，全部是合成資料（虛構名稱、隨機操作），不含個人資料。

@@ -1,0 +1,15 @@
+name: test
+on: [push, pull_request]
+jobs:
+  core-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+      - name: 掃描是否誤放機密
+        run: |
+          if git grep -nIiE "private_key|client_secret|refresh_token|BEGIN (RSA )?PRIVATE" -- . ':!.github' ':!README.md' ':!tests/fixtures'; then
+            echo "發現疑似機密字串"; exit 1
+          fi
