@@ -29,12 +29,33 @@ export function snapshotBlock() {
     h("button", { text: "重新整理清單", onclick: () => { snaps = null; refresh(); } }));
 }
 
+function viewportInfo() {
+  const vv = window.visualViewport;
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)";
+  document.body.append(probe);
+  const cs = getComputedStyle(probe);
+  const top = cs.paddingTop; const bottom = cs.paddingBottom;
+  probe.remove();
+  const nav = document.getElementById("tabs")?.getBoundingClientRect();
+  return [
+    `視窗高 innerHeight：${window.innerHeight}`,
+    `可視高 visualViewport：${vv ? Math.round(vv.height) : "?"}`,
+    `螢幕高 screen：${screen.height}`,
+    `安全區 上/下：${top} / ${bottom}`,
+    `分頁列底邊：${nav ? Math.round(nav.bottom) : "?"}`,
+    `主畫面模式 standalone：${navigator.standalone ?? "?"}`,
+  ].join("\n");
+}
+
 export function aboutBlock() {
   const ver = self.APP_VERSION || "?";
   return h("div", { class: "stack" },
     h("p", { text: `目前版本：${ver}` }),
     h("p", { class: "hint", text: "如果畫面沒有跳出新版提示，按下面的按鈕會清除程式快取並重新載入最新版；你的牌局資料不會被刪除。" }),
-    h("button", { class: "primary", text: "🔄 更新到最新版", onclick: forceUpdate }));
+    h("button", { class: "primary", text: "🔄 更新到最新版", onclick: forceUpdate }),
+    h("p", { class: "hint", text: "螢幕資訊（回報版面問題時請附上截圖）：" }),
+    h("pre", { class: "info mono", text: viewportInfo() }));
 }
 
 export async function forceUpdate() {

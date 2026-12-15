@@ -17,12 +17,13 @@
 <body>
   <div class="shell">
     <div id="update-bar"><button class="primary" id="btn-update">有新版本，點此更新</button></div>
-    <header class="app-title">🏠 鼠家麻將欸波</header>
+    <header class="app-title">🏠 鼠家麻將欸波<span class="ver" id="ver"></span></header>
     <main id="view"></main>
     <nav id="tabs" aria-label="主選單"></nav>
   </div>
   <noscript><p style="padding:1rem">需要啟用 JavaScript。</p></noscript>
   <script src="js/version.js"></script>
+  <script>document.getElementById("ver").textContent = "v" + (self.APP_VERSION || "?");</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
