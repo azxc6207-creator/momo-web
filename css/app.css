@@ -138,6 +138,3 @@ ul { padding-left: 1.2rem; margin: 0.3rem 0; }
 .mono { white-space: pre-wrap; font: 0.8rem/1.5 ui-monospace, Menlo, monospace; margin: 0; }
 .ver { display: block; font-size: 0.6rem; font-weight: 400; letter-spacing: 0; opacity: 0.6; margin-top: 2px; }
 
-/* 主畫面模式且可視高度偏矮時（由 index.html 的腳本判斷）：版面與背景改用螢幕實際高度 */
-html.fullh .shell { bottom: auto; height: var(--app-h); }
-html.fullh body::before { height: var(--app-h); }
