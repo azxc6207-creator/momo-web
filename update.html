@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>更新程式｜鼠家麻將欸波</title>
+  <style>
+    body { margin: 0; padding: 24px 16px; font: 16px/1.6 -apple-system, "PingFang TC", sans-serif; background: #0a4a27; color: #f4eddc; }
+    main { max-width: 440px; margin: 0 auto; }
+    h1 { font-size: 1.2rem; color: #f0cf6e; }
+    button, a.btn { display: block; width: 100%; min-height: 48px; margin-top: 12px; font: inherit; font-weight: 700; border-radius: 12px;
+      border: 0; background: #f0cf6e; color: #1b3d12; text-align: center; line-height: 48px; text-decoration: none; }
+    pre { white-space: pre-wrap; background: rgba(0,0,0,.3); padding: 10px; border-radius: 8px; font-size: .85rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>更新到最新版</h1>
+  <p>這個頁面會清除舊的程式快取，再載入最新版。你的牌局資料（存在本機資料庫）不會被刪除。</p>
+  <pre id="log">準備中…</pre>
+  <p style="font-size:.85rem;opacity:.85">如果開啟後畫面看起來還是舊的（沒有「設定 → 版本與更新」），請把這個分頁或 App 完整關掉，再重新開啟一次。</p>
+  <a class="btn" id="go" href="./" hidden>開啟最新版</a>
+  <button id="run">開始更新</button>
+</main>
+<script>
+const log = (t) => { document.getElementById("log").textContent += "\n" + t; };
+const stage2 = location.search.includes("stage=2");
+async function run() {
+  document.getElementById("log").textContent = "開始…";
+  if (stage2) {   // 第二階段：全新的頁面載入，舊背景程式已不在，再確認一次後開啟
+    log("確認中（背景程式：" + (navigator.serviceWorker && navigator.serviceWorker.controller ? "仍在" : "已移除") + "）");
+    setTimeout(() => location.replace("./?fresh=" + Date.now()), 800);
+    document.getElementById("go").hidden = false;
+    return;
+  }
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const r of regs) { await r.unregister(); }
+      log(`已移除 ${regs.length} 個背景程式`);
+    }
+    if (window.caches) {
+      const keys = await caches.keys();
+      for (const k of keys) { await caches.delete(k); }
+      log(`已清除 ${keys.length} 份快取`);
+    }
+    // 把瀏覽器自己的 HTTP 快取也刷新（GitHub Pages 會讓檔案快取約 10 分鐘）
+    const sw = await (await fetch("service-worker.js", { cache: "reload" })).text();
+    const files = [...(sw.split("SHELL")[1] || "").split("];")[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
+    log(`已重新下載 ${files.length} 個檔案`);
+    const v = await (await fetch("js/version.js?t=" + Date.now(), { cache: "no-store" })).text();
+    log("雲端最新版本：" + (v.match(/"([^"]+)"/) || [, "?"])[1]);
+    log("完成，正在重新載入…");
+    document.getElementById("go").hidden = false;
+    setTimeout(() => location.replace("update.html?stage=2&t=" + Date.now()), 1500);
+  } catch (e) { log("失敗：" + e.message); document.getElementById("go").hidden = false; }
+}
+document.getElementById("run").onclick = run;
+run();
+</script>
+</body>
+</html>

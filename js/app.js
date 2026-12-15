@@ -8,6 +8,7 @@ import { renderGame } from "./ui/tabs/game.js";
 import { renderHistory } from "./ui/tabs/history.js";
 import { renderStats } from "./ui/tabs/stats.js";
 import { renderSettings, resetSettingsDrafts } from "./ui/tabs/settings.js";
+import { forceUpdate } from "./ui/tabs/settings-extra.js";
 
 const TABS = [
   ["game", "🀄", "牌局", renderGame],
@@ -72,6 +73,21 @@ async function setupServiceWorker() {
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
 }
 
+/** 不靠背景程式：直接問伺服器最新版本號，不同就顯示更新按鈕（防止背景程式卡住）。 */
+async function checkVersion() {
+  try {
+    const text = await (await fetch(`js/version.js?t=${Date.now()}`, { cache: "no-store" })).text();
+    const latest = (text.match(/APP_VERSION\s*=\s*"([^"]+)"/) || [])[1];
+    if (latest && latest !== self.APP_VERSION) {
+      const bar = document.getElementById("update-bar");
+      const btn = document.getElementById("btn-update");
+      btn.textContent = `有新版本 ${latest}，點此更新`;
+      btn.onclick = forceUpdate;
+      bar.classList.add("show");
+    }
+  } catch (e) { /* 離線時略過 */ }
+}
+
 async function main() {
   try { await loadFromDb(); } catch (e) { _f("err", `讀取本機資料失敗：${e.message}`); }
   await loadCloudConfig().catch((e) => console.warn("cloud cfg", e.message));
@@ -81,6 +97,7 @@ async function main() {
   startAutoSync();
   render();
   requestPersistence?.().catch(() => {});
+  checkVersion();
   setupServiceWorker().catch((e) => console.warn("SW", e.message));
 }
 main();

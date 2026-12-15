@@ -17,7 +17,7 @@ const SHELL = [
 
 self.addEventListener("install", (event) => {
   // 不呼叫 skipWaiting：新版先等著，等使用者在畫面上按「更新」才接手。
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))));
 });
 
 self.addEventListener("activate", (event) => {
@@ -33,14 +33,27 @@ self.addEventListener("message", (event) => {
   if (event.data === "SKIP_WAITING") self.skipWaiting();
 });
 
+// 網路優先：有網路就拿最新版並更新快取；離線或太慢（4 秒）才用快取。
+// （舊版是快取優先，一旦舊版卡住就永遠看到舊畫面，所以改掉。）
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return; // 跨站（Google）不處理
-  event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const fromCache = () => cache.match(req, { ignoreSearch: true });
+    try {
+      const res = await Promise.race([
+        fetch(req, { cache: "no-cache" }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000)),
+      ]);
+      if (res.ok) cache.put(req, res.clone());
       return res;
-    }).catch(() => req.mode === "navigate" ? caches.match("index.html") : Response.error()))
-  );
+    } catch (e) {
+      const hit = await fromCache();
+      if (hit) return hit;
+      if (req.mode === "navigate") return (await cache.match("index.html")) || Response.error();
+      return Response.error();
+    }
+  })());
 });
