@@ -25,7 +25,7 @@ function render() {
   const active = document.activeElement;
   // 正在輸入文字時不重繪，避免鍵盤被收起；change 事件送出後才會 commit
   const [, , , fn] = TABS.find((t) => t[0] === s.ui.tab) || TABS[0];
-  const scroll = window.scrollY;
+  const scroll = view.scrollTop;
   const wasOpen = new Set([...view.querySelectorAll("details[open] > summary")].map((x) => x.textContent));
   const kids = [];
   if (s.flash) {
@@ -36,10 +36,10 @@ function render() {
   kids.push(fn());
   view.replaceChildren(...kids.filter(Boolean));
   view.querySelectorAll("details.fold").forEach((d) => { if (wasOpen.has(d.firstChild.textContent)) d.open = true; });
-  window.scrollTo(0, scroll);
+  view.scrollTop = scroll;
   nav.replaceChildren(...TABS.map(([id, icon, label]) => h("button", {
     class: "nav-btn" + (id === s.ui.tab ? " on" : ""), "aria-current": id === s.ui.tab ? "page" : false,
-    onclick: () => { resetSettingsDrafts(); commit((st) => { st.ui.tab = id; }, { persist: false }); window.scrollTo(0, 0); } },
+    onclick: () => { resetSettingsDrafts(); commit((st) => { st.ui.tab = id; }, { persist: false }); view.scrollTop = 0; } },
     h("span", { class: "ic", text: icon }), h("span", { text: label }))));
   void active;
 }
