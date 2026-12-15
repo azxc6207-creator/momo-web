@@ -23,7 +23,24 @@
   </div>
   <noscript><p style="padding:1rem">需要啟用 JavaScript。</p></noscript>
   <script src="js/version.js"></script>
-  <script>document.getElementById("ver").textContent = "v" + (self.APP_VERSION || "?");</script>
+  <script>
+  // iPhone 主畫面 App 回報的可視高度會比螢幕矮（底部約少 55pt），分頁列因此貼不到底。
+  // 在主畫面模式下，改用螢幕實際高度當版面高度。
+  (function () {
+    var root = document.documentElement;
+    function fit() {
+      try {
+        if (!navigator.standalone) { root.classList.remove("fullh"); return; }
+        var portrait = window.matchMedia("(orientation: portrait)").matches;
+        var big = Math.max(screen.width, screen.height), small = Math.min(screen.width, screen.height);
+        var h = portrait ? big : small;
+        if (h > window.innerHeight + 2) { root.style.setProperty("--app-h", h + "px"); root.classList.add("fullh"); }
+        else root.classList.remove("fullh");
+      } catch (e) { /* 失敗就維持原版面 */ }
+    }
+    fit(); window.addEventListener("resize", fit); window.addEventListener("orientationchange", function () { setTimeout(fit, 300); });
+  })();
+  document.getElementById("ver").textContent = "v" + (self.APP_VERSION || "?");</script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
