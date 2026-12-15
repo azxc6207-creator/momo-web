@@ -48,19 +48,29 @@ function buildBackground() {
   }
 }
 
+const DURATION = 550;   // 展開／收合時間（毫秒）
+
 // ---------- 可展開方框（details）：高度平滑展開／收合
 function animateToggle(d) {
   const summary = d.querySelector(":scope > summary");
-  const startH = d.offsetHeight;
-  const opening = !d.open;
-  if (opening) { d.open = true; d.classList.add("opening"); }
-  const endH = opening ? d.scrollHeight : summary.offsetHeight + (parseFloat(getComputedStyle(d).borderTopWidth) || 0) * 2;
-  d.style.overflow = "hidden";
-  d.getAnimations().forEach((a) => a.cancel());
-  const anim = d.animate({ height: [`${startH}px`, `${endH}px`] }, { duration: 800, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" });
-  const done = () => { if (!opening) d.open = false; d.style.overflow = ""; d.classList.remove("opening"); };
-  anim.onfinish = done;
-  anim.oncancel = () => { d.style.overflow = ""; };
+  // 連按時以「最後一次想要的狀態」為準（收合動畫進行中 d.open 仍為 true，不能拿來判斷）
+  const opening = d.dataset.target ? d.dataset.target !== "open" : !d.open;
+  d.dataset.target = opening ? "open" : "closed";
+  const startH = d.offsetHeight;                       // 目前畫面上的高度（可能在動畫中途）
+  d.getAnimations().forEach((a) => a.cancel());        // 先取消舊動畫，才能量到真正的高度
+  d.style.overflow = "hidden";                         // 動畫期間一直保持裁切，內容才不會露出框外（殘影來源）
+  d.classList.toggle("opening", opening);
+  d.open = true;
+  const endH = opening ? d.offsetHeight : summary.offsetHeight + (parseFloat(getComputedStyle(d).borderTopWidth) || 0) * 2;
+  const anim = d.animate({ height: [`${startH}px`, `${endH}px`] }, { duration: DURATION, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" });
+  d._anim = anim;
+  anim.onfinish = () => {
+    if (d._anim !== anim) return;                      // 已被新的動畫接手
+    if (!opening) d.open = false;
+    d.style.overflow = "";
+    d.classList.remove("opening");
+    d._anim = null;
+  };
 }
 
 function onSummaryClick(e) {

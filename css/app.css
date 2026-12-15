@@ -143,9 +143,9 @@ ul { padding-left: 1.2rem; margin: 0.3rem 0; }
 /* ---------- 動畫 ---------- */
 summary { list-style: none; transition: transform 0.5s ease-out; -webkit-tap-highlight-color: transparent; }
 summary::-webkit-details-marker { display: none; }
-details.fold > summary::after, details.pick > summary::after { content: "▾"; margin-left: auto; padding-left: 0.5rem; transition: transform 0.8s cubic-bezier(0.3, 0.7, 0.3, 1); opacity: 0.8; }
+details.fold > summary::after, details.pick > summary::after { content: "▾"; margin-left: auto; padding-left: 0.5rem; transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1); opacity: 0.8; }
 details[open] > summary::after { transform: rotate(180deg); }
-details.opening > .fold-body, details.opening > .chips { animation: fadeUp 0.8s ease both; }
+details.opening > .fold-body, details.opening > .chips { animation: fadeUp 0.55s ease both; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .seat:active:not(:disabled) { transform: scale(0.92); }
 dialog.modal[open] { animation: dialogIn 0.8s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
