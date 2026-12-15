@@ -15,10 +15,10 @@ export function pieChart(name, { zimo, ron, discard }) {
   const parts = [["自摸", zimo], ["胡牌", ron], ["放槍", discard]];
   const total = parts.reduce((s, [, v]) => s + v, 0);
   if (!total) return null;
-  const svg = el("svg", { viewBox: "0 0 150 170", role: "img", class: "chart",
+  const svg = el("svg", { viewBox: "0 0 170 170", role: "img", class: "chart",
     "aria-label": `${name}：自摸 ${zimo}、胡牌 ${ron}、放槍 ${discard}` });
-  svg.append(el("text", { x: 75, y: 14, "text-anchor": "middle", fill: TEXT, "font-size": 13, "font-weight": 700 }, name));
-  const cx = 75, cy = 70, R = 50, r = 27;
+  svg.append(el("text", { x: 85, y: 14, "text-anchor": "middle", fill: TEXT, "font-size": 13, "font-weight": 700 }, name));
+  const cx = 85, cy = 70, R = 50, r = 27;
   let a0 = -Math.PI / 2;
   const nonzero = parts.filter(([, v]) => v > 0);
   for (const [label, v] of parts) {
@@ -37,7 +37,7 @@ export function pieChart(name, { zimo, ron, discard }) {
   }
   svg.append(el("text", { x: cx, y: cy + 5, "text-anchor": "middle", fill: TEXT, "font-size": 14, "font-weight": 700 }, String(total)));
   parts.forEach(([label, v], i) => {
-    const x = 8 + i * 48;
+    const x = 8 + i * 54;
     svg.append(el("rect", { x, y: 136, width: 10, height: 10, rx: 2, fill: COLORS[label] }));
     svg.append(el("text", { x: x + 14, y: 145, fill: TEXT, "font-size": 11 }, `${label} ${v}`));
     svg.append(el("text", { x: x + 14, y: 160, fill: TEXT, "font-size": 10, opacity: 0.8 }, `${Math.round((v / total) * 100)}%`));

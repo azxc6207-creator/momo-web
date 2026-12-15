@@ -49,7 +49,7 @@ export function renderGame() {
   "顯示模式", h("br"), s.ui.display_mode);
 
   const drawNote = g.rules.draw_keep_dealer ? (g.rules.draw_count_streak ? "莊家連莊 +1" : "莊家續莊、連莊數不變") : "換下一位做莊";
-  return h("div", {},
+  return h("div", { class: "game-view" },
     h("div", { class: "game-header" },
       h("div", { class: "gh-title", text: `牌局 ${g.no}` }),
       h("div", { class: "gh-sub", text: `第 ${g.jiang} 將　${g.roundLabel()}（第 ${g.hand_no} 局）` })),
