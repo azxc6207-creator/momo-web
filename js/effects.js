@@ -57,10 +57,7 @@ function animateToggle(d) {
   const endH = opening ? d.scrollHeight : summary.offsetHeight + (parseFloat(getComputedStyle(d).borderTopWidth) || 0) * 2;
   d.style.overflow = "hidden";
   d.getAnimations().forEach((a) => a.cancel());
-  const anim = d.animate({ height: [`${startH}px`, `${endH}px`] }, { duration: 480, easing: "cubic-bezier(0.25, 0.8, 0.3, 1)" });
-  // 方框本身的回彈：先微縮、再略放大、最後回到原大小
-  d.animate({ transform: ["scale(1)", "scale(0.97)", "scale(1.02)", "scale(0.995)", "scale(1)"], offset: [0, 0.22, 0.58, 0.82, 1] },
-    { duration: 560, easing: "ease-out" });
+  const anim = d.animate({ height: [`${startH}px`, `${endH}px`] }, { duration: 800, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" });
   const done = () => { if (!opening) d.open = false; d.style.overflow = ""; d.classList.remove("opening"); };
   anim.onfinish = done;
   anim.oncancel = () => { d.style.overflow = ""; };
@@ -76,10 +73,27 @@ function onSummaryClick(e) {
   animateToggle(d);
 }
 
+// ---------- 視窗內按鈕：點下後視窗會整個重畫（原本的按鈕被換掉），所以 CSS 放開回彈會不見。
+// 改成點擊後在「新的同一顆按鈕」上播放一次回彈動畫。
+function bounceDialogButton(e) {
+  const btn = e.target.closest?.("dialog.modal button");
+  if (!btn || btn.disabled || document.documentElement.classList.contains("no-anim")) return;
+  const dlg = btn.closest("dialog");
+  const idx = [...dlg.querySelectorAll("button")].indexOf(btn);
+  setTimeout(() => {
+    const el = btn.isConnected ? btn : dlg.isConnected ? dlg.querySelectorAll("button")[idx] : null;
+    if (!el) return;
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate({ transform: ["scale(0.88)", "scale(1.08)", "scale(0.97)", "scale(1.015)", "scale(1)"], offset: [0, 0.3, 0.55, 0.78, 1] },
+      { duration: 650, easing: "ease-out" });
+  }, 0);
+}
+
 export function initEffects() {
   try { fx = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch (e) { fx = { ...DEFAULTS }; }
   buildBackground();
   apply();
   document.addEventListener("click", onSummaryClick);
+  document.addEventListener("click", bounceDialogButton, true);   // 捕獲階段：趕在視窗重畫之前記下是第幾顆按鈕
   window.matchMedia?.("(prefers-reduced-motion: reduce)").addEventListener?.("change", apply);
 }
