@@ -8,6 +8,7 @@ import { renderGame } from "./ui/tabs/game.js";
 import { renderHistory } from "./ui/tabs/history.js";
 import { renderStats } from "./ui/tabs/stats.js";
 import { renderSettings, resetSettingsDrafts } from "./ui/tabs/settings.js";
+import { initEffects } from "./effects.js";
 import { forceUpdate } from "./ui/tabs/settings-extra.js";
 
 const TABS = [
@@ -20,6 +21,7 @@ const TABS = [
 const view = document.getElementById("view");
 const nav = document.getElementById("tabs");
 
+let lastTab = null;
 function render() {
   const s = getState();
   const active = document.activeElement;
@@ -34,6 +36,9 @@ function render() {
   }
   kids.push(cloudBar());
   kids.push(fn());
+  const tabChanged = s.ui.tab !== lastTab;
+  lastTab = s.ui.tab;
+  view.classList.toggle("enter", tabChanged);
   view.replaceChildren(...kids.filter(Boolean));
   view.querySelectorAll("details.fold").forEach((d) => { if (wasOpen.has(d.firstChild.textContent)) d.open = true; });
   view.scrollTop = scroll;
@@ -89,6 +94,7 @@ async function checkVersion() {
 }
 
 async function main() {
+  initEffects();
   try { await loadFromDb(); } catch (e) { _f("err", `讀取本機資料失敗：${e.message}`); }
   await loadCloudConfig().catch((e) => console.warn("cloud cfg", e.message));
   subscribe(render);

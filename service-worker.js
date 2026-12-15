@@ -5,7 +5,7 @@ const CACHE = `momo-web-${self.APP_VERSION}`;
 const SHELL = [
   "./", "index.html", "proto.html", "manifest.json",
   "css/app.css", "css/main.css", "assets/bg_phone.jpg",
-  "js/version.js", "js/app.js", "js/proto.js", "js/config.js", "js/database.js", "js/store.js", "js/charts.js", "js/cloud.js", "js/sync.js",
+  "js/version.js", "js/app.js", "js/proto.js", "js/config.js", "js/database.js", "js/store.js", "js/charts.js", "js/cloud.js", "js/sync.js", "js/effects.js",
   "js/authentication.js", "js/google-sheets.js", "js/diagnostics.js",
   "js/core/rules.js", "js/core/game.js", "js/core/tai-table.js",
   "js/ui/dom.js", "js/ui/dialog.js",

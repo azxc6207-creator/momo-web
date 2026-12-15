@@ -3,7 +3,7 @@ import { Game } from "../../core/game.js";
 import { backupText, commit, flash, getState, resetTaiTable, restoreBackupText, todayStr, TAI_COLUMNS } from "../../store.js";
 import { openDialog } from "../dialog.js";
 import { cloudBlock } from "./settings-cloud.js";
-import { aboutBlock, forgetSnapshots, snapshotBlock } from "./settings-extra.js";
+import { aboutBlock, effectsBlock, forgetFxDraft, forgetSnapshots, snapshotBlock } from "./settings-extra.js";
 import { download, h, stepper } from "../dom.js";
 
 const PRESETS = [[100, 20], [300, 100], [50, 10]];
@@ -24,7 +24,7 @@ const readFile = (accept, cb) => {
 
 // 設定頁採「草稿＋儲存」：修改只改草稿，按該區塊的「儲存」才寫入並套用。
 let drafts = {};
-export function resetSettingsDrafts() { drafts = {}; forgetSnapshots(); }
+export function resetSettingsDrafts() { drafts = {}; forgetSnapshots(); forgetFxDraft(); }
 const rerender = () => commit(() => {}, { persist: false });
 
 function savedDialog(msg) {
@@ -125,7 +125,8 @@ export function renderSettings() {
 
   const cloud = section("cloud", "☁️ 雲端存檔（Google 試算表）", cloudBlock(s));
   const snaps = section("snaps", "🕘 自動快照", snapshotBlock());
+  const fxSec = section("fx", "✨ 介面效果", effectsBlock());
   const about = section("about", "ℹ️ 版本與更新", aboutBlock());
 
-  return h("div", {}, roster, money, dealer, tai, backup, cloud, snaps, about);
+  return h("div", {}, roster, money, dealer, tai, backup, cloud, snaps, fxSec, about);
 }

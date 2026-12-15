@@ -1,4 +1,5 @@
 import { listSnapshots, applyStateMap, takeSnapshot, flash, commit } from "../../store.js";
+import { getFx, setFx } from "../../effects.js";
 import { openDialog } from "../dialog.js";
 import { h } from "../dom.js";
 
@@ -70,4 +71,23 @@ export async function forceUpdate() {
     }
   } catch (e) { /* 失敗也照樣重新載入 */ }
   location.reload();
+}
+
+let fxDraft = null;
+export const forgetFxDraft = () => { fxDraft = null; };
+
+export function effectsBlock() {
+  fxDraft ??= getFx();
+  const box = (key, label, hint) => h("label", { class: "check" },
+    h("input", { type: "checkbox", checked: fxDraft[key], onchange: (e) => { fxDraft[key] = e.target.checked; } }),
+    h("span", {}, label, h("small", { class: "hint", text: `　${hint}` })));
+  return h("div", { class: "stack" },
+    box("bg", "背景動態", "飄落的竹葉、光點與薄霧"),
+    box("anim", "按鈕與方框動畫", "點擊縮放、展開收合"),
+    h("p", { class: "hint", text: "手機系統若開啟「減少動態效果」，會自動關閉動畫。這個設定只存在這支手機。" }),
+    h("button", { class: "primary", text: "💾 儲存", onclick: () => {
+      setFx(fxDraft);
+      openDialog("已儲存", (api) => h("div", { class: "stack" }, h("p", { text: "介面效果設定已儲存。" }),
+        h("button", { class: "primary", text: "好", onclick: api.close })));
+    } }));
 }
