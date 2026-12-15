@@ -14,7 +14,8 @@ body::before { content: ""; position: fixed; left: 0; top: 0; width: 100%; heigh
 @media (min-aspect-ratio: 3/5) { body::before { background-size: auto 100%; } }
 
 /* 整體版面：標題／可捲動內容／底部分頁列，三段直排，分頁列不用 fixed，不會浮起來 */
-.shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 520px; margin: 0 auto; }
+/* fixed + 上下左右 0：直接貼齊實際螢幕邊緣（iOS 主畫面 App 的 100vh/dvh 會比螢幕短，造成底部留白） */
+.shell { position: fixed; top: 0; bottom: 0; left: 0; right: 0; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; }
 .app-title { flex: none; text-align: center; color: var(--gold); font-weight: 800; font-size: 1.3rem; letter-spacing: 0.05em; line-height: 1.3;
   padding: calc(max(env(safe-area-inset-top), 12px) + 26px) 12px 12px; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
 main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
