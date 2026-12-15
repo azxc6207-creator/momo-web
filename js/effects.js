@@ -32,12 +32,12 @@ function buildBackground() {
     m.style.cssText = `top:${i ? 55 : 10}%;animation-duration:${i ? 46 : 38}s;animation-delay:${-i * 15}s`;
     host.append(m);
   }
-  for (let i = 0; i < 9; i++) {      // 竹葉
+  for (let i = 0; i < 7; i++) {      // 竹葉
     const e = document.createElement("i");
     e.className = "leaf";
-    const s = rnd(14, 26);
-    e.style.cssText = `left:${rnd(3, 95)}%;width:${s * 0.4}px;height:${s}px;background-image:${LEAF};` +
-      `animation-duration:${rnd(16, 28)}s;animation-delay:${-rnd(0, 28)}s;--sway:${rnd(20, 60)}px;--spin:${rnd(120, 320)}deg`;
+    const s = rnd(34, 60);
+    e.style.cssText = `left:${rnd(3, 95)}%;width:${s * 0.42}px;height:${s}px;background-image:${LEAF};` +
+      `animation-duration:${rnd(20, 34)}s;animation-delay:${-rnd(0, 34)}s;--sway:${rnd(30, 80)}px;--spin:${rnd(120, 320)}deg`;
     host.append(e);
   }
   for (let i = 0; i < 12; i++) {     // 金色光點
@@ -57,7 +57,10 @@ function animateToggle(d) {
   const endH = opening ? d.scrollHeight : summary.offsetHeight + (parseFloat(getComputedStyle(d).borderTopWidth) || 0) * 2;
   d.style.overflow = "hidden";
   d.getAnimations().forEach((a) => a.cancel());
-  const anim = d.animate({ height: [`${startH}px`, `${endH}px`] }, { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.25, 1)" });
+  const anim = d.animate({ height: [`${startH}px`, `${endH}px`] }, { duration: 480, easing: "cubic-bezier(0.25, 0.8, 0.3, 1)" });
+  // 方框本身的回彈：先微縮、再略放大、最後回到原大小
+  d.animate({ transform: ["scale(1)", "scale(0.97)", "scale(1.02)", "scale(0.995)", "scale(1)"], offset: [0, 0.22, 0.58, 0.82, 1] },
+    { duration: 560, easing: "ease-out" });
   const done = () => { if (!opening) d.open = false; d.style.overflow = ""; d.classList.remove("opening"); };
   anim.onfinish = done;
   anim.oncancel = () => { d.style.overflow = ""; };
